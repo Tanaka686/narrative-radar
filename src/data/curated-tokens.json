@@ -1,0 +1,67 @@
+{
+  "_comment": "v1 curated narrative -> Solana token mapping. Hand-maintained, NOT AI-generated. coingecko_id values must be verified against https://api.coingecko.com/api/v3/coins/list before first ingestion run. pool_address fields are intentionally left blank where not yet verified — fill in with the token's primary Solana DEX pool (Raydium/Orca) address before enabling on-chain ingestion for that token.",
+  "version": 1,
+  "narratives": [
+    {
+      "slug": "artificial-intelligence",
+      "label": "AI",
+      "coingecko_category_id": "artificial-intelligence",
+      "tokens": [
+        { "coingecko_id": "render-token", "symbol": "RENDER", "pool_address": null },
+        { "coingecko_id": "nosana", "symbol": "NOS", "pool_address": null },
+        { "coingecko_id": "io-net", "symbol": "IO", "pool_address": null },
+        { "coingecko_id": "grass", "symbol": "GRASS", "pool_address": null }
+      ]
+    },
+    {
+      "slug": "depin",
+      "label": "DePIN",
+      "coingecko_category_id": "depin",
+      "tokens": [
+        { "coingecko_id": "hivemapper", "symbol": "HONEY", "pool_address": null },
+        { "coingecko_id": "render-token", "symbol": "RENDER", "pool_address": null },
+        { "coingecko_id": "io-net", "symbol": "IO", "pool_address": null }
+      ]
+    },
+    {
+      "slug": "meme-token",
+      "label": "Memecoins",
+      "coingecko_category_id": "meme-token",
+      "tokens": [
+        { "coingecko_id": "dogwifcoin", "symbol": "WIF", "pool_address": null },
+        { "coingecko_id": "bonk", "symbol": "BONK", "pool_address": null },
+        { "coingecko_id": "popcat", "symbol": "POPCAT", "pool_address": null },
+        { "coingecko_id": "book-of-meme", "symbol": "BOME", "pool_address": null }
+      ]
+    },
+    {
+      "slug": "gaming",
+      "label": "Gaming",
+      "coingecko_category_id": "gaming",
+      "tokens": [
+        { "coingecko_id": "aurory", "symbol": "AURY", "pool_address": null },
+        { "coingecko_id": "star-atlas", "symbol": "ATLAS", "pool_address": null }
+      ]
+    },
+    {
+      "slug": "real-world-assets-rwa",
+      "label": "RWA",
+      "coingecko_category_id": "real-world-assets-rwa",
+      "tokens": [
+        { "coingecko_id": "parcl", "symbol": "PRCL", "pool_address": null }
+      ]
+    },
+    {
+      "slug": "decentralized-finance-defi",
+      "label": "DeFi",
+      "coingecko_category_id": "decentralized-finance-defi",
+      "tokens": [
+        { "coingecko_id": "jupiter-exchange-solana", "symbol": "JUP", "pool_address": null },
+        { "coingecko_id": "raydium", "symbol": "RAY", "pool_address": null },
+        { "coingecko_id": "orca", "symbol": "ORCA", "pool_address": null },
+        { "coingecko_id": "jito-governance-token", "symbol": "JTO", "pool_address": null },
+        { "coingecko_id": "marinade", "symbol": "MNDE", "pool_address": null }
+      ]
+    }
+  ]
+}
