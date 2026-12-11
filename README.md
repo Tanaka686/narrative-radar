@@ -1,4 +1,19 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Narrative Radar by Tanaka
+
+Solana-first crypto narrative intelligence — built for the CoinGecko x
+Superteam "Long Tail" Hackathon.
+
+See `CLAUDE.md` for full project context, `PRODUCT_SPEC.md` for scope, and
+`ARCHITECTURE.md` / `METHODOLOGY.md` for how it works.
+
+## Local dev
+```bash
+cp .env.example .env.local   # fill in real values
+npm install
+npm run dev
+```
+
+---
 
 ## Getting Started
 
