@@ -4,9 +4,38 @@ import { LocaleProvider } from "@/lib/i18n/LocaleProvider";
 import { NavBar } from "@/components/NavBar";
 import { Footer } from "@/components/Footer";
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL?.startsWith("http")
+  ? process.env.NEXT_PUBLIC_SITE_URL
+  : "https://narrative-radar-xi.vercel.app";
+
+const TITLE = "Narrative Radar by Tanaka";
+const DESCRIPTION =
+  "Solana-first crypto narrative intelligence. Cross-checks global CoinGecko narrative data against real Solana on-chain activity, with an explainable Radar Score and divergence signals.";
+
 export const metadata: Metadata = {
-  title: "Narrative Radar by Tanaka",
-  description: "Solana-first crypto narrative intelligence, built on CoinGecko market + on-chain data.",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: TITLE,
+    template: `%s · ${TITLE}`,
+  },
+  description: DESCRIPTION,
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    title: TITLE,
+    description: DESCRIPTION,
+    url: SITE_URL,
+    siteName: TITLE,
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: TITLE,
+    description: DESCRIPTION,
+    site: "@Tanaka_L2",
+    creator: "@Tanaka_L2",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
