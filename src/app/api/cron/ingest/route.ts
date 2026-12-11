@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabase/server";
-import { getCategories, getCoinMarkets, getCoinDetail, getTokenPools } from "@/lib/coingecko";
+import { getCategories, getCoinMarkets, getTokenPools, resolveSolanaMint } from "@/lib/coingecko";
 import { computeRadarScore, detectDivergence } from "@/lib/scoring";
 import curatedData from "@/data/curated-tokens.json";
 
@@ -14,25 +14,6 @@ export const maxDuration = 60;
  * Protected by CRON_SECRET — Vercel Cron sends this automatically when
  * configured in vercel.json; manual calls must send the header themselves.
  */
-
-// In-memory per-invocation cache so we don't look up the same coin's mint
-// address twice within one ingestion run (curated-tokens.json has no
-// hardcoded addresses — they're resolved from CoinGecko's own data, never
-// guessed, per the no-fabricated-data rule for this project).
-const mintAddressCache = new Map<string, string | null>();
-
-async function resolveMintAddress(coingeckoId: string): Promise<string | null> {
-  if (mintAddressCache.has(coingeckoId)) return mintAddressCache.get(coingeckoId)!;
-  try {
-    const detail = await getCoinDetail(coingeckoId);
-    const mint = detail.platforms["solana"] || null;
-    mintAddressCache.set(coingeckoId, mint);
-    return mint;
-  } catch {
-    mintAddressCache.set(coingeckoId, null);
-    return null;
-  }
-}
 
 interface OnchainAggregate {
   dexVolume: number;
@@ -48,7 +29,7 @@ async function aggregateOnchain(tokenIds: string[]): Promise<OnchainAggregate> {
   let tokensWithData = 0;
 
   for (const coingeckoId of tokenIds) {
-    const mint = await resolveMintAddress(coingeckoId);
+    const mint = await resolveSolanaMint(coingeckoId);
     if (!mint) continue;
     try {
       const pools = await getTokenPools(mint);

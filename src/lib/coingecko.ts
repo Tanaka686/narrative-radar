@@ -131,3 +131,124 @@ export async function getCoinDetail(id: string): Promise<CoinDetail> {
   });
   return { id: data.id, platforms: data.platforms ?? {} };
 }
+
+// Shared cache for Solana mint-address resolution, reused by both the cron
+// ingestion job and the on-demand token detail API.
+const mintCache = new Map<string, string | null>();
+
+export async function resolveSolanaMint(coingeckoId: string): Promise<string | null> {
+  if (mintCache.has(coingeckoId)) return mintCache.get(coingeckoId)!;
+  try {
+    const detail = await getCoinDetail(coingeckoId);
+    const mint = detail.platforms["solana"] || null;
+    mintCache.set(coingeckoId, mint);
+    return mint;
+  } catch {
+    mintCache.set(coingeckoId, null);
+    return null;
+  }
+}
+
+export interface CoinFullDetail {
+  id: string;
+  symbol: string;
+  name: string;
+  image: string | null;
+  homepage: string | null;
+  twitter: string | null;
+  github: string | null;
+  price: number | null;
+  marketCapRank: number | null;
+  marketCap: number | null;
+  fdv: number | null;
+  volume24h: number | null;
+  high24h: number | null;
+  low24h: number | null;
+  change24h: number | null;
+  change7d: number | null;
+  change30d: number | null;
+  circulatingSupply: number | null;
+  totalSupply: number | null;
+  maxSupply: number | null;
+  ath: number | null;
+  athChangePercent: number | null;
+  athDate: string | null;
+  atl: number | null;
+  atlChangePercent: number | null;
+  atlDate: string | null;
+}
+
+/** Full token detail (price, market stats, supply, links) for the token detail page. */
+interface RawCoinGeckoDetail {
+  id: string;
+  symbol: string;
+  name: string;
+  image?: { large?: string; small?: string };
+  market_cap_rank?: number | null;
+  links?: {
+    homepage?: string[];
+    twitter_screen_name?: string;
+    repos_url?: { github?: string[] };
+  };
+  market_data?: {
+    current_price?: Record<string, number>;
+    market_cap?: Record<string, number>;
+    fully_diluted_valuation?: Record<string, number>;
+    total_volume?: Record<string, number>;
+    high_24h?: Record<string, number>;
+    low_24h?: Record<string, number>;
+    price_change_percentage_24h?: number;
+    price_change_percentage_7d?: number;
+    price_change_percentage_30d?: number;
+    circulating_supply?: number;
+    total_supply?: number | null;
+    max_supply?: number | null;
+    ath?: Record<string, number>;
+    ath_change_percentage?: Record<string, number>;
+    ath_date?: Record<string, string>;
+    atl?: Record<string, number>;
+    atl_change_percentage?: Record<string, number>;
+    atl_date?: Record<string, string>;
+  };
+}
+
+export async function getCoinFull(id: string): Promise<CoinFullDetail> {
+  const data = await cgFetch<RawCoinGeckoDetail>(`/coins/${id}`, {
+    localization: "false",
+    tickers: "false",
+    market_data: "true",
+    community_data: "false",
+    developer_data: "false",
+    sparkline: "false",
+  });
+  const md = data.market_data ?? {};
+  const pick = (obj: Record<string, number> | undefined) => (obj ? obj["usd"] ?? null : null);
+  return {
+    id: data.id,
+    symbol: data.symbol,
+    name: data.name,
+    image: data.image?.large ?? data.image?.small ?? null,
+    homepage: data.links?.homepage?.[0] || null,
+    twitter: data.links?.twitter_screen_name || null,
+    github: data.links?.repos_url?.github?.[0] || null,
+    price: pick(md.current_price),
+    marketCapRank: data.market_cap_rank ?? null,
+    marketCap: pick(md.market_cap),
+    fdv: pick(md.fully_diluted_valuation),
+    volume24h: pick(md.total_volume),
+    high24h: pick(md.high_24h),
+    low24h: pick(md.low_24h),
+    change24h: md.price_change_percentage_24h ?? null,
+    change7d: md.price_change_percentage_7d ?? null,
+    change30d: md.price_change_percentage_30d ?? null,
+    circulatingSupply: md.circulating_supply ?? null,
+    totalSupply: md.total_supply ?? null,
+    maxSupply: md.max_supply ?? null,
+    ath: pick(md.ath),
+    athChangePercent: pick(md.ath_change_percentage),
+    athDate: md.ath_date?.usd ?? null,
+    atl: pick(md.atl),
+    atlChangePercent: pick(md.atl_change_percentage),
+    atlDate: md.atl_date?.usd ?? null,
+  };
+}

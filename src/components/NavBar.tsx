@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
-import { LocaleToggle } from "./LocaleToggle";
 
 export function NavBar() {
   const { t } = useLocale();
@@ -25,7 +24,6 @@ export function NavBar() {
           <Link href="/explore" className="font-medium text-neutral-300 transition-colors hover:text-[var(--accent)]">
             {t("tokenExplorer")}
           </Link>
-          <LocaleToggle />
         </nav>
       </div>
     </header>

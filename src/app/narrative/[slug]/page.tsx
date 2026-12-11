@@ -2,6 +2,7 @@
 
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { ScoreCard } from "@/components/ScoreCard";
 
@@ -43,6 +44,7 @@ function fmtCompact(n: number | null) {
 export default function NarrativeDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = use(params);
   const { t } = useLocale();
+  const router = useRouter();
   const [data, setData] = useState<NarrativeDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -103,7 +105,8 @@ export default function NarrativeDetailPage({ params }: { params: Promise<{ slug
                 {data.tokens.map((tok, i) => (
                   <tr
                     key={tok.coingecko_id}
-                    className="border-b border-[var(--border)] bg-[var(--surface)]/40 last:border-0 hover:bg-[var(--surface-2)]/60"
+                    onClick={() => router.push(`/token/${tok.coingecko_id}`)}
+                    className="cursor-pointer border-b border-[var(--border)] bg-[var(--surface)]/40 last:border-0 hover:bg-[var(--surface-2)]/60"
                   >
                     <td className="px-4 py-3 font-mono text-xs text-[var(--muted)]">{i + 1}</td>
                     <td className="px-4 py-3">
