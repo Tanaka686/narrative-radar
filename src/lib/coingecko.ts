@@ -114,3 +114,20 @@ export async function getTokenPools(tokenAddress: string): Promise<SolanaPool[]>
   );
   return data.data;
 }
+
+export interface CoinDetail {
+  id: string;
+  platforms: Record<string, string>;
+}
+
+/** Resolves a CoinGecko coin's on-chain contract addresses (used to find its Solana mint). */
+export async function getCoinDetail(id: string): Promise<CoinDetail> {
+  const data = await cgFetch<{ id: string; platforms?: Record<string, string> }>(`/coins/${id}`, {
+    localization: "false",
+    tickers: "false",
+    market_data: "false",
+    community_data: "false",
+    developer_data: "false",
+  });
+  return { id: data.id, platforms: data.platforms ?? {} };
+}
