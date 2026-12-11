@@ -4,6 +4,15 @@ import { getCoinMarkets } from "@/lib/coingecko";
 import { computeMomentum } from "@/lib/scoring";
 import curatedData from "@/data/curated-tokens.json";
 
+// This route makes a live CoinGecko request on every call. It's hit by
+// every public homepage visitor, not just the cron job, so without a cache
+// header each visitor burns CoinGecko quota and waits out a fresh fetch.
+// `s-maxage` lets Vercel's edge cache serve repeat requests instantly for
+// 2 minutes; `stale-while-revalidate` keeps serving the last good response
+// for up to 10 more minutes while a fresh one is fetched in the background,
+// so a slow/failed CoinGecko call never turns into a visible outage.
+export const revalidate = 120;
+
 /** Narrative Leaderboard: all narratives + their latest score + divergence flag + top 3 tokens to watch. */
 export async function GET() {
   const supabase = supabaseServer();
@@ -138,5 +147,12 @@ export async function GET() {
     solChange24h: sol?.price_change_percentage_24h ?? null,
   };
 
-  return NextResponse.json({ leaderboard, overview });
+  return NextResponse.json(
+    { leaderboard, overview },
+    {
+      headers: {
+        "Cache-Control": "public, s-maxage=120, stale-while-revalidate=600",
+      },
+    }
+  );
 }
