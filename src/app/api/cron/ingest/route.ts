@@ -40,6 +40,15 @@ export const maxDuration = 60;
  *    skip writing a new snapshot/score for it rather than writing a
  *    fabricated low-confidence row — the dashboard just keeps showing the
  *    last real data point, with its real "last updated" timestamp.
+ *
+ * v3 (homepage Global vs. Solana section):
+ * 7. `solanaReturn24h` is now computed and stored alongside the existing
+ *    `solanaReturn7d`, next to CoinGecko's own `globalMomentum24h` (both
+ *    real, independently-measured, same 24h window) so the homepage can
+ *    show an honest side-by-side comparison from the very first ingestion
+ *    run, rather than waiting ~7 days for `globalMomentum7d` history to
+ *    build up. Both numbers are stored on `snapshots`, and mirrored into
+ *    `scores.components.globalVsSolana` for convenient API access.
  */
 
 interface OnchainResult {
@@ -144,6 +153,10 @@ export async function GET(req: NextRequest) {
         markets.length > 0
           ? markets.reduce((sum, m) => sum + (m.price_change_percentage_7d_in_currency ?? 0), 0) / markets.length
           : null;
+      const avg24h =
+        markets.length > 0
+          ? markets.reduce((sum, m) => sum + (m.price_change_percentage_24h ?? 0), 0) / markets.length
+          : null;
       const positiveShare =
         markets.length > 0 ? markets.filter((m) => m.price_change_percentage_24h > 0).length / markets.length : null;
 
@@ -231,6 +244,8 @@ export async function GET(req: NextRequest) {
           narrative_id: narrativeRow.id,
           global_momentum_24h: inputs.globalMomentum24h,
           global_momentum_7d: inputs.globalMomentum7d,
+          solana_return_24h: avg24h,
+          solana_return_7d: avg7d,
           category_market_cap: currentCategoryMarketCap,
           dex_volume: onchain.dexVolume,
           liquidity: onchain.liquidity,
@@ -249,6 +264,18 @@ export async function GET(req: NextRequest) {
           missingComponents: breakdown.missingComponents,
           dataCoverage: breakdown.dataCoverage,
           onchainCoverage: breakdown.onchainCoverage,
+          // Two genuine, independently-measured 24h numbers — never one
+          // derived from the other — for the homepage Global vs. Solana
+          // comparison. null on either side means "not enough data yet",
+          // shown as such, never papered over with a fabricated value.
+          globalVsSolana: {
+            global24h: inputs.globalMomentum24h,
+            solana24h: avg24h,
+            global7d: globalMomentum7d,
+            solana7d: avg7d,
+          },
+          dexVolumeUsd: onchain.hasData ? onchain.dexVolume : null,
+          liquidityUsd: onchain.hasData ? onchain.liquidity : null,
         },
         confidence: breakdown.confidence,
       });

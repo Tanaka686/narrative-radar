@@ -14,7 +14,10 @@ export async function GET() {
   // One batched call for every unique curated token across every
   // narrative, instead of one call per narrative on every single page
   // load — this was a meaningful share of live-traffic CoinGecko usage.
-  const uniqueTokenIds = [...new Set(curatedData.narratives.flatMap((n) => n.tokens.map((t) => t.coingecko_id)))];
+  // "solana" itself rides along in the same batched call (zero extra
+  // CoinGecko quota) so the Market Overview strip can show a real SOL
+  // price/24h change.
+  const uniqueTokenIds = [...new Set([...curatedData.narratives.flatMap((n) => n.tokens.map((t) => t.coingecko_id)), "solana"])];
   let marketsByToken = new Map<string, Awaited<ReturnType<typeof getCoinMarkets>>[number]>();
   try {
     const markets = await getCoinMarkets(uniqueTokenIds);
@@ -23,6 +26,7 @@ export async function GET() {
     // leave empty — topTokens will just be omitted below rather than
     // blocking the whole leaderboard on a CoinGecko hiccup
   }
+  const sol = marketsByToken.get("solana");
 
   const leaderboard = await Promise.all(
     (narratives ?? []).map(async (n) => {
@@ -85,6 +89,15 @@ export async function GET() {
       const normalizedComponents = rawComponents?.byKey ?? rawComponents ?? {};
       const dataCoverage: number | null = rawComponents?.dataCoverage ?? null;
       const missingComponents: string[] = rawComponents?.missingComponents ?? [];
+      // Global vs. Solana comparison + raw on-chain levels — both genuine,
+      // independently-measured numbers written at ingest time (see
+      // cron/ingest/route.ts v3). Absent entirely on score rows written
+      // before that migration — the frontend shows "insufficient data"
+      // rather than guessing.
+      const globalVsSolana: { global24h: number | null; solana24h: number | null; global7d: number | null; solana7d: number | null } | null =
+        rawComponents?.globalVsSolana ?? null;
+      const dexVolumeUsd: number | null = rawComponents?.dexVolumeUsd ?? null;
+      const liquidityUsd: number | null = rawComponents?.liquidityUsd ?? null;
 
       return {
         ...n,
@@ -96,11 +109,34 @@ export async function GET() {
         topTokens,
         history,
         momentum,
+        globalVsSolana,
+        dexVolumeUsd,
+        liquidityUsd,
       };
     })
   );
 
   leaderboard.sort((a, b) => (b.latestScore?.score ?? 0) - (a.latestScore?.score ?? 0));
 
-  return NextResponse.json({ leaderboard });
+  // Market Overview strip — every number here is a direct aggregate of the
+  // same per-narrative data above, never a separately-invented figure.
+  const uniqueCuratedTokenCount = new Set(curatedData.narratives.flatMap((n) => n.tokens.map((t) => t.coingecko_id))).size;
+  const observedDexVolumeUsd = leaderboard.some((r) => r.dexVolumeUsd !== null)
+    ? leaderboard.reduce((sum, r) => sum + (r.dexVolumeUsd ?? 0), 0)
+    : null;
+  const activeSignalsCount = leaderboard.filter((r) => r.latestFlag).length;
+  const updateTimestamps = leaderboard.map((r) => r.lastUpdatedAt).filter((t): t is string => !!t);
+  const lastSuccessfulUpdate = updateTimestamps.length > 0 ? updateTimestamps.sort().at(-1)! : null;
+
+  const overview = {
+    trackedNarrativesCount: leaderboard.length,
+    solanaAssetsCount: uniqueCuratedTokenCount,
+    observedDexVolumeUsd,
+    activeSignalsCount,
+    lastSuccessfulUpdate,
+    solPrice: sol?.current_price ?? null,
+    solChange24h: sol?.price_change_percentage_24h ?? null,
+  };
+
+  return NextResponse.json({ leaderboard, overview });
 }

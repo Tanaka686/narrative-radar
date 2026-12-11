@@ -5,6 +5,11 @@ import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { ScoreCard } from "@/components/ScoreCard";
 import { NarrativeTrendChart } from "@/components/NarrativeTrendChart";
 import { NarrativeInsights } from "@/components/NarrativeInsights";
+import { MarketOverview, type OverviewData } from "@/components/MarketOverview";
+import { NarrativeHeatmap } from "@/components/NarrativeHeatmap";
+import { GlobalVsSolana } from "@/components/GlobalVsSolana";
+import { RadarSignals } from "@/components/RadarSignals";
+import { NoteworthyTokens } from "@/components/NoteworthyTokens";
 
 interface TopToken {
   coingeckoId: string;
@@ -34,6 +39,13 @@ interface ScoreComponent {
   available?: boolean;
 }
 
+interface GlobalVsSolanaData {
+  global24h: number | null;
+  solana24h: number | null;
+  global7d: number | null;
+  solana7d: number | null;
+}
+
 interface LeaderboardRow {
   id: string;
   slug: string;
@@ -45,15 +57,17 @@ interface LeaderboardRow {
   } | null;
   dataCoverage?: number | null;
   lastUpdatedAt?: string | null;
-  latestFlag: { detail: string } | null;
+  latestFlag: { direction: string; detail: string; created_at?: string } | null;
   topTokens?: TopToken[];
   history?: { score: number; created_at: string }[];
   momentum?: Momentum;
+  globalVsSolana?: GlobalVsSolanaData | null;
 }
 
 export default function LeaderboardPage() {
   const { t } = useLocale();
   const [rows, setRows] = useState<LeaderboardRow[] | null>(null);
+  const [overview, setOverview] = useState<OverviewData | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -61,7 +75,10 @@ export default function LeaderboardPage() {
       .then((r) => r.json())
       .then((d) => {
         if (d.error) setError(d.error);
-        else setRows(d.leaderboard);
+        else {
+          setRows(d.leaderboard);
+          setOverview(d.overview ?? null);
+        }
       })
       .catch((e) => setError(String(e)));
   }, []);
@@ -78,9 +95,9 @@ export default function LeaderboardPage() {
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--accent)] opacity-75" />
             <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
           </span>
-          Live Solana on-chain signal
+          Global Narrative Intelligence + Solana On-chain Activity
         </div>
-        <h1 className="text-4xl font-bold tracking-tight text-neutral-50">{t("leaderboard")}</h1>
+        <h1 className="text-4xl font-bold tracking-tight text-neutral-50">Narrative Intelligence Dashboard</h1>
         <p className="mt-2 text-sm text-[var(--muted)]">{t("tagline")}</p>
       </div>
 
@@ -103,6 +120,21 @@ export default function LeaderboardPage() {
         </p>
       )}
 
+      {/* Section A — Market Overview */}
+      <MarketOverview overview={overview} />
+
+      {/* Section B — Narrative Heatmap */}
+      {sortedRows && sortedRows.length > 0 && (
+        <NarrativeHeatmap
+          rows={sortedRows.map((r) => ({
+            slug: r.slug,
+            label: r.label,
+            score: r.latestScore?.score ?? null,
+            solana24h: r.globalVsSolana?.solana24h ?? null,
+          }))}
+        />
+      )}
+
       {sortedRows && sortedRows.length > 0 && (
         <NarrativeInsights
           rows={sortedRows.map((r) => ({
@@ -116,12 +148,29 @@ export default function LeaderboardPage() {
         />
       )}
 
+      {/* Section C — Global vs. Solana comparison */}
+      {rows && rows.length > 0 && (
+        <GlobalVsSolana rows={rows.map((r) => ({ slug: r.slug, label: r.label, globalVsSolana: r.globalVsSolana ?? null }))} />
+      )}
+
+      {/* Section D — Narrative Score Trend */}
       {rows && rows.length > 0 && (
         <NarrativeTrendChart
           series={rows.map((r) => ({ slug: r.slug, label: r.label, history: r.history ?? [] }))}
         />
       )}
 
+      {/* Section F — Latest Radar Signals */}
+      {rows && rows.length > 0 && (
+        <RadarSignals rows={rows.map((r) => ({ slug: r.slug, label: r.label, latestFlag: r.latestFlag }))} />
+      )}
+
+      {/* Section G — Noteworthy Tokens */}
+      {rows && rows.length > 0 && (
+        <NoteworthyTokens rows={rows.map((r) => ({ slug: r.slug, label: r.label, topTokens: r.topTokens }))} />
+      )}
+
+      {/* Section E — Narrative Leaderboard */}
       <div className="grid gap-5 sm:grid-cols-2">
         {sortedRows?.map((row, i) => (
           <ScoreCard
