@@ -23,15 +23,39 @@ interface TopToken {
   change24h: number | null;
 }
 
+interface ScoreComponent {
+  raw: number | null;
+  normalized: number | null;
+  weight: number;
+  effectiveWeight?: number;
+  contribution: number;
+  available?: boolean;
+}
+
+interface WindowDelta {
+  delta: number | null;
+  comparisonAgeHours: number | null;
+}
+
+interface Momentum {
+  momentumScore: number | null;
+  change1h: WindowDelta;
+  change24h: WindowDelta;
+  change7d: WindowDelta;
+}
+
 interface ScoreCardProps {
   slug: string;
   label: string;
   score: number;
   confidence: "High" | "Medium" | "Low";
-  components: Record<string, { raw: number; normalized: number; weight: number; contribution: number }>;
+  components: Record<string, ScoreComponent>;
   divergenceDetail?: string | null;
   rank?: number;
   topTokens?: TopToken[];
+  dataCoverage?: number | null;
+  lastUpdatedAt?: string | null;
+  momentum?: Momentum;
 }
 
 const CONFIDENCE_STYLE: Record<string, string> = {
@@ -40,7 +64,53 @@ const CONFIDENCE_STYLE: Record<string, string> = {
   Low: "text-rose-400",
 };
 
-export function ScoreCard({ slug, label, score, confidence, components, divergenceDetail, rank, topTokens }: ScoreCardProps) {
+function relativeTime(iso: string | null | undefined): string | null {
+  if (!iso) return null;
+  const ms = Date.now() - new Date(iso).getTime();
+  if (!Number.isFinite(ms) || ms < 0) return null;
+  const mins = Math.round(ms / 60000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hours = Math.round(mins / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.round(hours / 24);
+  return `${days}d ago`;
+}
+
+function DeltaBadge({ label, delta }: { label: string; delta: number | null }) {
+  if (delta === null) {
+    return (
+      <span className="rounded-full border border-[var(--border)] px-1.5 py-0.5 text-[var(--muted)]">
+        {label} —
+      </span>
+    );
+  }
+  const positive = delta >= 0;
+  return (
+    <span
+      className={`rounded-full border px-1.5 py-0.5 ${
+        positive ? "border-[var(--accent)]/30 text-[var(--accent)]" : "border-rose-400/30 text-rose-400"
+      }`}
+    >
+      {label} {positive ? "+" : ""}
+      {delta.toFixed(1)}
+    </span>
+  );
+}
+
+export function ScoreCard({
+  slug,
+  label,
+  score,
+  confidence,
+  components,
+  divergenceDetail,
+  rank,
+  topTokens,
+  dataCoverage,
+  lastUpdatedAt,
+  momentum,
+}: ScoreCardProps) {
   const { t } = useLocale();
   const router = useRouter();
   const cardRef = useRef<HTMLDivElement>(null);
@@ -64,6 +134,9 @@ export function ScoreCard({ slug, label, score, confidence, components, divergen
       setExporting(false);
     }
   }
+
+  const updated = relativeTime(lastUpdatedAt);
+  const coveragePct = typeof dataCoverage === "number" ? Math.round(dataCoverage * 100) : null;
 
   return (
     <Link href={`/narrative/${slug}`} className="group block">
@@ -96,6 +169,22 @@ export function ScoreCard({ slug, label, score, confidence, components, divergen
           </div>
         </div>
 
+        {momentum && (
+          <div className="mt-2 flex flex-wrap gap-1.5 text-[10px] font-medium">
+            <DeltaBadge label="1H" delta={momentum.change1h.delta} />
+            <DeltaBadge label="24H" delta={momentum.change24h.delta} />
+            <DeltaBadge label="7D" delta={momentum.change7d.delta} />
+          </div>
+        )}
+
+        {(coveragePct !== null || updated) && (
+          <div className="mt-2 flex items-center gap-2 text-[10px] text-[var(--muted)]">
+            {coveragePct !== null && <span>Data coverage: {coveragePct}%</span>}
+            {coveragePct !== null && updated && <span>·</span>}
+            {updated && <span>Updated {updated}</span>}
+          </div>
+        )}
+
         {divergenceDetail ? (
           <div className="mt-3 rounded-lg border border-amber-500/20 bg-amber-500/10 px-3 py-2 text-xs text-amber-300">
             ⚡ {divergenceDetail}
@@ -105,22 +194,36 @@ export function ScoreCard({ slug, label, score, confidence, components, divergen
         )}
 
         <div className="mt-4 space-y-1.5">
-          {Object.entries(components).map(([key, c]) => (
-            <div key={key} className="flex items-center gap-2 text-xs">
-              <span className="w-40 shrink-0 text-[var(--muted)]">
-                {t(COMPONENT_LABEL_KEYS[key] ?? "globalMomentum")}
-              </span>
-              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[var(--surface-2)]">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-[var(--accent)] to-[var(--accent-2)]"
-                  style={{ width: `${Math.max(0, Math.min(100, c.normalized))}%` }}
-                />
+          {Object.entries(components).map(([key, c]) => {
+            const isAvailable = c.available !== false && c.normalized !== null;
+            return (
+              <div key={key} className="flex items-center gap-2 text-xs">
+                <span className="w-40 shrink-0 text-[var(--muted)]">
+                  {t(COMPONENT_LABEL_KEYS[key] ?? "globalMomentum")}
+                </span>
+                {isAvailable ? (
+                  <>
+                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[var(--surface-2)]">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-[var(--accent)] to-[var(--accent-2)]"
+                        style={{ width: `${Math.max(0, Math.min(100, c.normalized!))}%` }}
+                      />
+                    </div>
+                    <span className="w-16 shrink-0 text-right font-mono tabular-nums text-[var(--muted)]">
+                      {((c.effectiveWeight ?? c.weight) * 100).toFixed(0)}%
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <div className="h-1.5 flex-1 overflow-hidden rounded-full border border-dashed border-[var(--border)]" />
+                    <span className="w-16 shrink-0 text-right font-mono text-[10px] italic text-[var(--muted)]">
+                      no data
+                    </span>
+                  </>
+                )}
               </div>
-              <span className="w-16 shrink-0 text-right font-mono tabular-nums text-[var(--muted)]">
-                {(c.weight * 100).toFixed(0)}%
-              </span>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
         {topTokens && topTokens.length > 0 && (

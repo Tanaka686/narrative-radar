@@ -4,12 +4,34 @@ import { useEffect, useState } from "react";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { ScoreCard } from "@/components/ScoreCard";
 import { NarrativeTrendChart } from "@/components/NarrativeTrendChart";
+import { NarrativeInsights } from "@/components/NarrativeInsights";
 
 interface TopToken {
   coingeckoId: string;
   symbol: string;
   image: string | null;
   change24h: number | null;
+}
+
+interface WindowDelta {
+  delta: number | null;
+  comparisonAgeHours: number | null;
+}
+
+interface Momentum {
+  momentumScore: number | null;
+  change1h: WindowDelta;
+  change24h: WindowDelta;
+  change7d: WindowDelta;
+}
+
+interface ScoreComponent {
+  raw: number | null;
+  normalized: number | null;
+  weight: number;
+  effectiveWeight?: number;
+  contribution: number;
+  available?: boolean;
 }
 
 interface LeaderboardRow {
@@ -19,11 +41,14 @@ interface LeaderboardRow {
   latestScore: {
     score: number;
     confidence: "High" | "Medium" | "Low";
-    components: Record<string, { raw: number; normalized: number; weight: number; contribution: number }>;
+    components: Record<string, ScoreComponent>;
   } | null;
+  dataCoverage?: number | null;
+  lastUpdatedAt?: string | null;
   latestFlag: { detail: string } | null;
   topTokens?: TopToken[];
   history?: { score: number; created_at: string }[];
+  momentum?: Momentum;
 }
 
 export default function LeaderboardPage() {
@@ -40,6 +65,10 @@ export default function LeaderboardPage() {
       })
       .catch((e) => setError(String(e)));
   }, []);
+
+  const sortedRows = rows
+    ?.slice()
+    .sort((a, b) => (b.latestScore?.score ?? 0) - (a.latestScore?.score ?? 0));
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-12">
@@ -74,6 +103,19 @@ export default function LeaderboardPage() {
         </p>
       )}
 
+      {sortedRows && sortedRows.length > 0 && (
+        <NarrativeInsights
+          rows={sortedRows.map((r) => ({
+            slug: r.slug,
+            label: r.label,
+            score: r.latestScore?.score ?? 0,
+            confidence: r.latestScore?.confidence ?? "Low",
+            components: r.latestScore?.components ?? {},
+            momentum: r.momentum,
+          }))}
+        />
+      )}
+
       {rows && rows.length > 0 && (
         <NarrativeTrendChart
           series={rows.map((r) => ({ slug: r.slug, label: r.label, history: r.history ?? [] }))}
@@ -81,22 +123,22 @@ export default function LeaderboardPage() {
       )}
 
       <div className="grid gap-5 sm:grid-cols-2">
-        {rows
-          ?.slice()
-          .sort((a, b) => (b.latestScore?.score ?? 0) - (a.latestScore?.score ?? 0))
-          .map((row, i) => (
-            <ScoreCard
-              key={row.id}
-              slug={row.slug}
-              rank={i + 1}
-              label={row.label}
-              score={row.latestScore?.score ?? 0}
-              confidence={row.latestScore?.confidence ?? "Low"}
-              components={row.latestScore?.components ?? {}}
-              divergenceDetail={row.latestFlag?.detail}
-              topTokens={row.topTokens}
-            />
-          ))}
+        {sortedRows?.map((row, i) => (
+          <ScoreCard
+            key={row.id}
+            slug={row.slug}
+            rank={i + 1}
+            label={row.label}
+            score={row.latestScore?.score ?? 0}
+            confidence={row.latestScore?.confidence ?? "Low"}
+            components={row.latestScore?.components ?? {}}
+            divergenceDetail={row.latestFlag?.detail}
+            topTokens={row.topTokens}
+            dataCoverage={row.dataCoverage}
+            lastUpdatedAt={row.lastUpdatedAt}
+            momentum={row.momentum}
+          />
+        ))}
       </div>
     </div>
   );

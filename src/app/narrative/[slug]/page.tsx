@@ -18,15 +18,39 @@ interface TokenRow {
   marketCap: number | null;
 }
 
+interface WindowDelta {
+  delta: number | null;
+  comparisonAgeHours: number | null;
+}
+
+interface Momentum {
+  momentumScore: number | null;
+  change1h: WindowDelta;
+  change24h: WindowDelta;
+  change7d: WindowDelta;
+}
+
+interface ScoreComponent {
+  raw: number | null;
+  normalized: number | null;
+  weight: number;
+  effectiveWeight?: number;
+  contribution: number;
+  available?: boolean;
+}
+
 interface NarrativeDetail {
   slug: string;
   label: string;
   latestScore: {
     score: number;
     confidence: "High" | "Medium" | "Low";
-    components: Record<string, { raw: number; normalized: number; weight: number; contribution: number }>;
+    components: Record<string, ScoreComponent>;
   } | null;
   latestFlag: { detail: string } | null;
+  dataCoverage?: number | null;
+  lastUpdatedAt?: string | null;
+  momentum?: Momentum;
   tokens: TokenRow[];
   error?: string;
 }
@@ -80,6 +104,9 @@ export default function NarrativeDetailPage({ params }: { params: Promise<{ slug
               confidence={data.latestScore?.confidence ?? "Low"}
               components={data.latestScore?.components ?? {}}
               divergenceDetail={data.latestFlag?.detail}
+              dataCoverage={data.dataCoverage}
+              lastUpdatedAt={data.lastUpdatedAt}
+              momentum={data.momentum}
             />
           </div>
 

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabase/server";
 import { getCoinMarkets } from "@/lib/coingecko";
+import { computeMomentum } from "@/lib/scoring";
 import curatedData from "@/data/curated-tokens.json";
 
 /**
@@ -22,6 +23,11 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ slu
 
   let latestScore = null;
   let latestFlag = null;
+  let history: { score: number; created_at: string }[] = [];
+  let dataCoverage: number | null = null;
+  let missingComponents: string[] = [];
+  let lastUpdatedAt: string | null = null;
+
   if (narrativeRow) {
     const { data: scoreRow } = await supabase
       .from("scores")
@@ -30,7 +36,12 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ slu
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle();
-    latestScore = scoreRow;
+
+    const rawComponents = scoreRow?.components;
+    latestScore = scoreRow ? { ...scoreRow, components: rawComponents?.byKey ?? rawComponents ?? {} } : null;
+    dataCoverage = rawComponents?.dataCoverage ?? null;
+    missingComponents = rawComponents?.missingComponents ?? [];
+    lastUpdatedAt = scoreRow?.created_at ?? null;
 
     const { data: flagRow } = await supabase
       .from("divergence_flags")
@@ -40,7 +51,17 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ slu
       .limit(1)
       .maybeSingle();
     latestFlag = flagRow;
+
+    const { data: historyRows } = await supabase
+      .from("scores")
+      .select("score, created_at")
+      .eq("narrative_id", narrativeRow.id)
+      .order("created_at", { ascending: false })
+      .limit(500);
+    history = (historyRows ?? []).slice().reverse();
   }
+
+  const momentum = computeMomentum(history);
 
   const tokenIds = curated.tokens.map((t) => t.coingecko_id);
   const markets = await getCoinMarkets(tokenIds);
@@ -69,6 +90,11 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ slu
     label: curated.label,
     latestScore,
     latestFlag,
+    dataCoverage,
+    missingComponents,
+    lastUpdatedAt,
+    history,
+    momentum,
     tokens,
   });
 }
