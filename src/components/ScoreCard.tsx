@@ -1,5 +1,7 @@
 "use client";
 
+import { useRef, useState } from "react";
+import { toPng } from "html-to-image";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { DictionaryKey } from "@/lib/i18n/dictionary";
 
@@ -28,9 +30,39 @@ const CONFIDENCE_COLOR: Record<string, string> = {
 
 export function ScoreCard({ label, score, confidence, components, divergenceDetail }: ScoreCardProps) {
   const { t } = useLocale();
+  const cardRef = useRef<HTMLDivElement>(null);
+  const [exporting, setExporting] = useState(false);
+
+  async function handleShare() {
+    if (!cardRef.current) return;
+    setExporting(true);
+    try {
+      const dataUrl = await toPng(cardRef.current, {
+        backgroundColor: "#0a0a0a",
+        pixelRatio: 2,
+      });
+      const link = document.createElement("a");
+      link.download = `narrative-radar-${label.toLowerCase().replace(/\s+/g, "-")}.png`;
+      link.href = dataUrl;
+      link.click();
+    } finally {
+      setExporting(false);
+    }
+  }
+
   return (
-    <div className="rounded-xl border border-neutral-800 bg-neutral-900/60 p-5">
-      <div className="flex items-start justify-between">
+    <div className="relative rounded-xl border border-neutral-800 bg-neutral-900/60 p-5" ref={cardRef}>
+      <button
+        onClick={handleShare}
+        disabled={exporting}
+        data-html2canvas-ignore
+        className="absolute right-3 top-3 rounded-md border border-neutral-700 bg-neutral-800/80 px-2 py-1 text-[10px] font-medium text-neutral-300 hover:text-neutral-100 disabled:opacity-50"
+        title="Export as image"
+      >
+        {exporting ? "…" : "⤓ Share"}
+      </button>
+
+      <div className="flex items-start justify-between pr-14">
         <h3 className="text-lg font-semibold text-neutral-100">{label}</h3>
         <div className="text-right">
           <div className="text-2xl font-bold tabular-nums text-neutral-50">{score.toFixed(1)}</div>
@@ -66,6 +98,8 @@ export function ScoreCard({ label, score, confidence, components, divergenceDeta
           </div>
         ))}
       </div>
+
+      <div className="mt-4 text-[10px] text-neutral-600">narrative-radar-xi.vercel.app · by Tanaka_L2</div>
     </div>
   );
 }
