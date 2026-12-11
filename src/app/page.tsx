@@ -32,40 +32,54 @@ export default function LeaderboardPage() {
   }, []);
 
   return (
-    <div className="mx-auto max-w-5xl px-5 py-8">
-      <h1 className="mb-1 text-2xl font-bold text-neutral-50">{t("leaderboard")}</h1>
-      <p className="mb-6 text-sm text-neutral-500">{t("tagline")}</p>
+    <div className="mx-auto max-w-6xl px-5 py-12">
+      <div className="mb-10 max-w-2xl">
+        <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[var(--accent)]/25 bg-[var(--accent)]/5 px-3 py-1 text-[11px] font-medium text-[var(--accent)]">
+          <span className="relative flex h-1.5 w-1.5">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--accent)] opacity-75" />
+            <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
+          </span>
+          Live Solana on-chain signal
+        </div>
+        <h1 className="text-4xl font-bold tracking-tight text-neutral-50">{t("leaderboard")}</h1>
+        <p className="mt-2 text-sm text-[var(--muted)]">{t("tagline")}</p>
+      </div>
 
       {error && (
-        <div className="rounded-lg border border-red-900 bg-red-950/40 p-4 text-sm text-red-300">
+        <div className="rounded-xl border border-rose-900/50 bg-rose-950/20 p-4 text-sm text-rose-300">
           {t("error")}
-          <div className="mt-1 font-mono text-xs text-red-400">{error}</div>
-          <p className="mt-2 text-xs text-neutral-400">
+          <div className="mt-1 font-mono text-xs text-rose-400">{error}</div>
+          <p className="mt-2 text-xs text-[var(--muted)]">
             This usually means Supabase env vars aren&apos;t set yet, or the ingestion cron hasn&apos;t run.
             See SECURITY.md / .env.example.
           </p>
         </div>
       )}
 
-      {!rows && !error && <p className="text-sm text-neutral-500">{t("loading")}</p>}
+      {!rows && !error && <p className="text-sm text-[var(--muted)]">{t("loading")}</p>}
 
       {rows && rows.length === 0 && !error && (
-        <p className="text-sm text-neutral-500">
+        <p className="text-sm text-[var(--muted)]">
           No data yet — run the ingestion job (`/api/cron/ingest`) once CoinGecko + Supabase are configured.
         </p>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        {rows?.map((row) => (
-          <ScoreCard
-            key={row.id}
-            label={row.label}
-            score={row.latestScore?.score ?? 0}
-            confidence={row.latestScore?.confidence ?? "Low"}
-            components={row.latestScore?.components ?? {}}
-            divergenceDetail={row.latestFlag?.detail}
-          />
-        ))}
+      <div className="grid gap-5 sm:grid-cols-2">
+        {rows
+          ?.slice()
+          .sort((a, b) => (b.latestScore?.score ?? 0) - (a.latestScore?.score ?? 0))
+          .map((row, i) => (
+            <ScoreCard
+              key={row.id}
+              slug={row.slug}
+              rank={i + 1}
+              label={row.label}
+              score={row.latestScore?.score ?? 0}
+              confidence={row.latestScore?.confidence ?? "Low"}
+              components={row.latestScore?.components ?? {}}
+              divergenceDetail={row.latestFlag?.detail}
+            />
+          ))}
       </div>
     </div>
   );

@@ -39,47 +39,49 @@ export default function ExplorePage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-5 py-8">
-      <h1 className="mb-1 text-2xl font-bold text-neutral-50">{t("tokenExplorer")}</h1>
-      <p className="mb-6 text-sm text-neutral-500">
+    <div className="mx-auto max-w-3xl px-5 py-12">
+      <h1 className="mb-1 text-3xl font-bold tracking-tight text-neutral-50">{t("tokenExplorer")}</h1>
+      <p className="mb-6 text-sm text-[var(--muted)]">
         Unrestricted search — any Solana token CoinGecko tracks, not just the curated narrative list.
       </p>
 
-      <input
-        value={query}
-        onChange={(e) => runSearch(e.target.value)}
-        placeholder={t("searchPlaceholder")}
-        className="w-full rounded-lg border border-neutral-700 bg-neutral-900 px-4 py-3 text-sm text-neutral-100 placeholder-neutral-500 outline-none focus:border-emerald-500"
-      />
+      <div className="relative">
+        <input
+          value={query}
+          onChange={(e) => runSearch(e.target.value)}
+          placeholder={t("searchPlaceholder")}
+          className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3.5 text-sm text-neutral-100 placeholder-[var(--muted)] outline-none transition-colors focus:border-[var(--accent)]/50"
+        />
+      </div>
 
-      {loading && <p className="mt-4 text-sm text-neutral-500">{t("loading")}</p>}
+      {loading && <p className="mt-4 text-sm text-[var(--muted)]">{t("loading")}</p>}
 
       {results && results.length === 0 && !loading && (
-        <p className="mt-4 text-sm text-neutral-500">{t("noResults")}</p>
+        <p className="mt-4 text-sm text-[var(--muted)]">{t("noResults")}</p>
       )}
 
       <div className="mt-4 space-y-2">
         {results?.map((r) => (
           <div
             key={r.id}
-            className="flex items-center justify-between rounded-lg border border-neutral-800 bg-neutral-900/60 px-4 py-3"
+            className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3.5 transition-colors hover:border-[var(--accent)]/30"
           >
             <div className="flex items-center gap-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={r.thumb} alt={r.symbol} className="h-6 w-6 rounded-full" />
+              <img src={r.thumb} alt={r.symbol} className="h-7 w-7 rounded-full" />
               <div>
                 <div className="text-sm font-medium text-neutral-100">{r.name}</div>
-                <div className="text-xs uppercase text-neutral-500">{r.symbol}</div>
+                <div className="text-xs uppercase text-[var(--muted)]">{r.symbol}</div>
               </div>
             </div>
             {r.market && (
               <div className="text-right">
-                <div className="text-sm font-medium tabular-nums text-neutral-100">
+                <div className="font-mono text-sm font-medium tabular-nums text-neutral-100">
                   ${r.market.current_price?.toLocaleString("en-US", { maximumFractionDigits: 6 })}
                 </div>
                 <div
-                  className={`text-xs tabular-nums ${
-                    r.market.price_change_percentage_24h >= 0 ? "text-emerald-400" : "text-red-400"
+                  className={`font-mono text-xs tabular-nums ${
+                    r.market.price_change_percentage_24h >= 0 ? "text-[var(--accent)]" : "text-rose-400"
                   }`}
                 >
                   {r.market.price_change_percentage_24h >= 0 ? "+" : ""}
