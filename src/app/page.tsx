@@ -4,6 +4,13 @@ import { useEffect, useState } from "react";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { ScoreCard } from "@/components/ScoreCard";
 
+interface TopToken {
+  coingeckoId: string;
+  symbol: string;
+  image: string | null;
+  change24h: number | null;
+}
+
 interface LeaderboardRow {
   id: string;
   slug: string;
@@ -14,6 +21,7 @@ interface LeaderboardRow {
     components: Record<string, { raw: number; normalized: number; weight: number; contribution: number }>;
   } | null;
   latestFlag: { detail: string } | null;
+  topTokens?: TopToken[];
 }
 
 export default function LeaderboardPage() {
@@ -78,6 +86,7 @@ export default function LeaderboardPage() {
               confidence={row.latestScore?.confidence ?? "Low"}
               components={row.latestScore?.components ?? {}}
               divergenceDetail={row.latestFlag?.detail}
+              topTokens={row.topTokens}
             />
           ))}
       </div>

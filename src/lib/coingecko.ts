@@ -96,6 +96,7 @@ export interface SolanaPool {
     volume_usd: { h24: string };
     reserve_in_usd: string;
     transactions?: { h24?: { buys: number; sells: number } };
+    price_change_percentage?: { h24?: string };
   };
 }
 
@@ -250,5 +251,61 @@ export async function getCoinFull(id: string): Promise<CoinFullDetail> {
     atl: pick(md.atl),
     atlChangePercent: pick(md.atl_change_percentage),
     atlDate: md.atl_date?.usd ?? null,
+  };
+}
+
+interface RawOnchainTokenAttributes {
+  address: string;
+  name: string;
+  symbol: string;
+  image_url?: string;
+  coingecko_coin_id?: string | null;
+  price_usd?: string;
+  fdv_usd?: string;
+  market_cap_usd?: string | null;
+  total_reserve_in_usd?: string;
+  volume_usd?: { h24?: string };
+  total_supply?: string;
+  decimals?: number;
+}
+
+export interface OnchainTokenInfo {
+  address: string;
+  name: string;
+  symbol: string;
+  imageUrl: string | null;
+  coingeckoCoinId: string | null;
+  priceUsd: number | null;
+  fdvUsd: number | null;
+  marketCapUsd: number | null;
+  totalReserveUsd: number | null;
+  volume24hUsd: number | null;
+  totalSupply: number | null;
+  decimals: number | null;
+}
+
+/**
+ * Looks up a Solana token directly by its mint address via GeckoTerminal's
+ * on-chain indexer — works for any token with on-chain liquidity, including
+ * meme coins CoinGecko's main coin list doesn't track.
+ */
+export async function getOnchainToken(address: string): Promise<OnchainTokenInfo> {
+  const data = await cgFetch<{ data: { attributes: RawOnchainTokenAttributes } }>(
+    `/onchain/networks/solana/tokens/${address}`
+  );
+  const a = data.data.attributes;
+  return {
+    address: a.address,
+    name: a.name,
+    symbol: a.symbol,
+    imageUrl: a.image_url && a.image_url !== "missing.png" ? a.image_url : null,
+    coingeckoCoinId: a.coingecko_coin_id ?? null,
+    priceUsd: a.price_usd ? Number(a.price_usd) : null,
+    fdvUsd: a.fdv_usd ? Number(a.fdv_usd) : null,
+    marketCapUsd: a.market_cap_usd ? Number(a.market_cap_usd) : null,
+    totalReserveUsd: a.total_reserve_in_usd ? Number(a.total_reserve_in_usd) : null,
+    volume24hUsd: a.volume_usd?.h24 ? Number(a.volume_usd.h24) : null,
+    totalSupply: a.total_supply ? Number(a.total_supply) : null,
+    decimals: a.decimals ?? null,
   };
 }

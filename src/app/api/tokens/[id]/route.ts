@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCoinFull, getTokenPools, resolveSolanaMint } from "@/lib/coingecko";
+import { getTopHolders } from "@/lib/solana";
 
 /**
  * Token detail: full CoinGecko market stats plus (if the token is on
- * Solana) real on-chain DEX data from GeckoTerminal — the same source used
- * for the Radar Score, so the numbers here are consistent with it.
+ * Solana) real on-chain DEX data from GeckoTerminal and top holders from
+ * Solana's own RPC — the same on-chain source used for the Radar Score.
  */
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -17,6 +18,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   }
 
   let onchain = null;
+  let holders = null;
   const mint = await resolveSolanaMint(id);
   if (mint) {
     try {
@@ -39,7 +41,13 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     } catch {
       // on-chain lookup failing shouldn't break the rest of the detail page
     }
+
+    try {
+      holders = await getTopHolders(mint);
+    } catch {
+      holders = null; // public Solana RPC can be rate-limited; degrade gracefully
+    }
   }
 
-  return NextResponse.json({ coin, onchain, solscanUrl: mint ? `https://solscan.io/token/${mint}` : null });
+  return NextResponse.json({ coin, onchain, holders, solscanUrl: mint ? `https://solscan.io/token/${mint}` : null });
 }

@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { toPng } from "html-to-image";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { DictionaryKey } from "@/lib/i18n/dictionary";
@@ -15,6 +16,13 @@ const COMPONENT_LABEL_KEYS: Record<string, DictionaryKey> = {
   globalBreadth: "globalBreadth",
 };
 
+interface TopToken {
+  coingeckoId: string;
+  symbol: string;
+  image: string | null;
+  change24h: number | null;
+}
+
 interface ScoreCardProps {
   slug: string;
   label: string;
@@ -23,6 +31,7 @@ interface ScoreCardProps {
   components: Record<string, { raw: number; normalized: number; weight: number; contribution: number }>;
   divergenceDetail?: string | null;
   rank?: number;
+  topTokens?: TopToken[];
 }
 
 const CONFIDENCE_STYLE: Record<string, string> = {
@@ -31,8 +40,9 @@ const CONFIDENCE_STYLE: Record<string, string> = {
   Low: "text-rose-400",
 };
 
-export function ScoreCard({ slug, label, score, confidence, components, divergenceDetail, rank }: ScoreCardProps) {
+export function ScoreCard({ slug, label, score, confidence, components, divergenceDetail, rank, topTokens }: ScoreCardProps) {
   const { t } = useLocale();
+  const router = useRouter();
   const cardRef = useRef<HTMLDivElement>(null);
   const [exporting, setExporting] = useState(false);
 
@@ -112,6 +122,39 @@ export function ScoreCard({ slug, label, score, confidence, components, divergen
             </div>
           ))}
         </div>
+
+        {topTokens && topTokens.length > 0 && (
+          <div className="mt-4 border-t border-[var(--border)] pt-3">
+            <div className="mb-1.5 text-[10px] font-medium uppercase tracking-wide text-[var(--muted)]">
+              Tokens to watch
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {topTokens.map((tok) => (
+                <button
+                  key={tok.coingeckoId}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    router.push(`/token/${tok.coingeckoId}`);
+                  }}
+                  className="flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-2 py-1 text-[10px] font-medium text-neutral-300 transition-colors hover:border-[var(--accent)]/40 hover:text-[var(--accent)]"
+                >
+                  {tok.image && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={tok.image} alt={tok.symbol} className="h-3.5 w-3.5 rounded-full" />
+                  )}
+                  <span>{tok.symbol}</span>
+                  {tok.change24h !== null && (
+                    <span className={tok.change24h >= 0 ? "text-[var(--accent)]" : "text-rose-400"}>
+                      {tok.change24h >= 0 ? "+" : ""}
+                      {tok.change24h.toFixed(1)}%
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         <div className="mt-4 flex items-center justify-between border-t border-[var(--border)] pt-3 text-[10px] text-[var(--muted)]">
           <span>narrative-radar-xi.vercel.app</span>

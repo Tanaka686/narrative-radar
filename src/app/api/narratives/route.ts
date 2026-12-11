@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabase/server";
+import { getCoinMarkets } from "@/lib/coingecko";
+import curatedData from "@/data/curated-tokens.json";
 
-
-/** Narrative Leaderboard: all narratives + their latest score + divergence flag. */
+/** Narrative Leaderboard: all narratives + their latest score + divergence flag + top 3 tokens to watch. */
 export async function GET() {
   const supabase = supabaseServer();
 
@@ -27,7 +28,32 @@ export async function GET() {
         .limit(1)
         .maybeSingle();
 
-      return { ...n, latestScore, latestFlag };
+      // Top 3 "tokens to watch" — biggest 24h movers in this narrative's
+      // curated list, shown inline on the leaderboard card so you don't
+      // have to click through to see what's driving the score.
+      let topTokens: { coingeckoId: string; symbol: string; image: string | null; change24h: number | null }[] = [];
+      const curated = curatedData.narratives.find((c) => c.slug === n.slug);
+      if (curated) {
+        try {
+          const markets = await getCoinMarkets(curated.tokens.map((t) => t.coingecko_id));
+          topTokens = curated.tokens
+            .map((t) => {
+              const m = markets.find((mkt) => mkt.id === t.coingecko_id);
+              return {
+                coingeckoId: t.coingecko_id,
+                symbol: t.symbol,
+                image: m?.image ?? null,
+                change24h: m?.price_change_percentage_24h ?? null,
+              };
+            })
+            .sort((a, b) => (b.change24h ?? -Infinity) - (a.change24h ?? -Infinity))
+            .slice(0, 3);
+        } catch {
+          topTokens = [];
+        }
+      }
+
+      return { ...n, latestScore, latestFlag, topTokens };
     })
   );
 
