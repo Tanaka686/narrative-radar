@@ -49,6 +49,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ add
         change24h: top.attributes.price_change_percentage?.h24
           ? Number(top.attributes.price_change_percentage.h24)
           : null,
+        poolAddress: top.attributes.address,
         poolUrl: `https://www.geckoterminal.com/solana/pools/${top.attributes.address}`,
       };
     }

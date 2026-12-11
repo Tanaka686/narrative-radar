@@ -36,6 +36,7 @@ interface OnchainData {
   liquidity: number;
   buys24h: number;
   sells24h: number;
+  poolAddress?: string;
   poolUrl: string;
 }
 
@@ -138,6 +139,33 @@ export function TokenDetailView({ data }: { data: TokenDetailData }) {
           </div>
         </div>
       </div>
+
+      {data.onchain?.poolAddress && (
+        <div className="mb-4 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]">
+          <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-2">
+            <span className="text-xs font-medium uppercase tracking-wide text-[var(--muted)]">
+              Chart (GeckoTerminal)
+            </span>
+            <a
+              href={data.onchain.poolUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="text-xs font-medium text-[var(--accent)] hover:underline"
+            >
+              Open on GeckoTerminal →
+            </a>
+          </div>
+          <iframe
+            key={data.onchain.poolAddress}
+            src={`https://www.geckoterminal.com/solana/pools/${data.onchain.poolAddress}?embed=1&info=1&swaps=1&theme=dark`}
+            title={`${data.coin.symbol} chart on GeckoTerminal`}
+            className="h-[640px] w-full"
+            frameBorder="0"
+            allow="clipboard-write"
+            allowFullScreen
+          />
+        </div>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <StatCard title="Price">
