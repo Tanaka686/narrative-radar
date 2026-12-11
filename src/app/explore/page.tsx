@@ -242,7 +242,7 @@ export default function ExplorePage() {
                     </td>
                     <td className="px-3 py-2 text-[var(--muted)]">{tok.narrativeLabel}</td>
                     <td className="px-3 py-2 text-right font-mono tabular-nums text-neutral-100">
-                      {tok.price !== null ? `$${tok.price.toLocaleString(undefined, { maximumFractionDigits: 6 })}` : "—"}
+                      {tok.price !== null ? `$${tok.price.toLocaleString("en-US", { maximumFractionDigits: 6 })}` : "—"}
                     </td>
                     <td className="px-3 py-2 text-right font-mono tabular-nums">
                       <ChangeCell value={tok.change24h} />
