@@ -106,15 +106,14 @@ export default function ExplorePage() {
     }
   }
 
-  function SortHeader({ k, label }: { k: SortKey; label: string }) {
-    return (
-      <th
-        onClick={() => toggleSort(k)}
-        className="cursor-pointer select-none px-3 py-2 text-right font-medium text-[var(--muted)] hover:text-neutral-200"
-      >
-        {label} {sortKey === k && (sortDir === "desc" ? "▼" : "▲")}
-      </th>
-    );
+  function sortHeaderProps(k: SortKey) {
+    return {
+      onClick: () => toggleSort(k),
+      className: "cursor-pointer select-none px-3 py-2 text-right font-medium text-[var(--muted)] hover:text-neutral-200",
+    };
+  }
+  function sortArrow(k: SortKey) {
+    return sortKey === k ? (sortDir === "desc" ? " ▼" : " ▲") : "";
   }
 
   // --- Unrestricted free-text / address search (unchanged behavior) ---
@@ -217,11 +216,11 @@ export default function ExplorePage() {
                 <tr>
                   <th className="px-3 py-2 text-left font-medium text-[var(--muted)]">Token</th>
                   <th className="px-3 py-2 text-left font-medium text-[var(--muted)]">Narrative</th>
-                  <SortHeader k="price" label={t("price")} />
-                  <SortHeader k="change24h" label={t("change24h")} />
-                  <SortHeader k="change7d" label={t("change7d")} />
-                  <SortHeader k="marketCap" label={t("marketCap")} />
-                  <SortHeader k="volume24h" label={t("volume")} />
+                  <th {...sortHeaderProps("price")}>{t("price")}{sortArrow("price")}</th>
+                  <th {...sortHeaderProps("change24h")}>{t("change24h")}{sortArrow("change24h")}</th>
+                  <th {...sortHeaderProps("change7d")}>{t("change7d")}{sortArrow("change7d")}</th>
+                  <th {...sortHeaderProps("marketCap")}>{t("marketCap")}{sortArrow("marketCap")}</th>
+                  <th {...sortHeaderProps("volume24h")}>{t("volume")}{sortArrow("volume24h")}</th>
                 </tr>
               </thead>
               <tbody>
