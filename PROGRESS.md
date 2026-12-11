@@ -24,3 +24,18 @@
   until these are filled in), NEXT_PUBLIC_SITE_URL env var may not have saved
   correctly in Vercel UI (cosmetic, only affects share links), no Pro/Analyst
   CoinGecko key yet (on-chain /onchain/ endpoints need one).
+
+## 2026-12-11 (final MVP pass)
+- Added shareable research-card PNG export (html-to-image) on every score card.
+- Wired real on-chain data end to end: mint addresses resolved live from
+  CoinGecko (never hardcoded), DEX volume/liquidity/tx aggregated from the
+  top Solana pool per token, % change computed against the previous
+  snapshot. Re-ran ingestion on production: 5 of 6 narratives now at
+  Confidence: High, 1 at Medium (DePIN — fewer curated tokens with
+  resolvable on-chain pools yet).
+- Wrote hackathon submission package: SUBMISSION.md, DEMO_SCRIPT.md,
+  campaign-post-en.md, campaign-post-vi.md (all in /submission).
+- Status: P0 scope from PRODUCT_SPEC.md is complete and live at
+  https://narrative-radar-xi.vercel.app. Remaining before the Dec 16
+  deadline is optional polish (P1 items, more curated tokens, a real
+  Pro/Analyst CoinGecko key) — not required for submission.
