@@ -90,8 +90,9 @@ export async function searchCoins(query: string): Promise<SearchResultCoin[]> {
 }
 
 export interface SolanaPool {
-  address: string;
+  id: string;
   attributes: {
+    address: string;
     name: string;
     volume_usd: { h24: string };
     reserve_in_usd: string;

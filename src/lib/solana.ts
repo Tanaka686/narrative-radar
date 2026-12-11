@@ -1,17 +1,25 @@
 /**
- * Minimal public Solana RPC client — used only to read on-chain token
- * holder distribution. No API key: hits the public mainnet-beta RPC
- * endpoint, which is rate-limited but workable for an on-demand,
- * single-token lookup (not called in bulk/cron).
+ * Solana RPC client — used only to read on-chain token holder
+ * distribution (`getTokenLargestAccounts`, top 20 by balance).
  *
- * Solana's own RPC only exposes the top 20 accounts by balance
- * (`getTokenLargestAccounts`) — there is no public, keyless way to get a
- * true top-100 list, and no wallet labeling ("smart money" tagging) at all.
- * A paid indexer (Helius / Solscan Pro / Birdeye / Nansen) would be needed
- * for either of those; this project doesn't have a key for one yet.
+ * As of testing this project, every keyless public Solana RPC (the
+ * official api.mainnet-beta.solana.com included) now rejects this method
+ * with a 403 — it's considered a "heavy" call and is gated behind an API
+ * key everywhere. Set HELIUS_API_KEY (Helius has a free tier, no credit
+ * card) to enable this feature; without it, holder lookups simply return
+ * null and the rest of the token detail page still works.
+ *
+ * Even with a key, this only gets the top 20 accounts by raw balance —
+ * there's no keyless/free way to get a true top-100, and no wallet
+ * labeling ("smart money" tagging) at all. That needs a paid indexer
+ * (Birdeye / Nansen / Arkham).
  */
 
-const RPC_URL = process.env.SOLANA_RPC_URL || "https://api.mainnet-beta.solana.com";
+const RPC_URL = process.env.HELIUS_API_KEY
+  ? `https://mainnet.helius-rpc.com/?api-key=${process.env.HELIUS_API_KEY}`
+  : process.env.SOLANA_RPC_URL || "https://api.mainnet-beta.solana.com";
+
+const HAS_RPC_KEY = Boolean(process.env.HELIUS_API_KEY || process.env.SOLANA_RPC_URL);
 
 async function rpcCall<T>(method: string, params: unknown[]): Promise<T> {
   const res = await fetch(RPC_URL, {
@@ -38,8 +46,13 @@ export interface TokenHolder {
   pctOfSupply: number | null;
 }
 
-/** Top (up to 20) holders by balance for a Solana SPL token mint. */
-export async function getTopHolders(mint: string): Promise<TokenHolder[]> {
+/**
+ * Top (up to 20) holders by balance for a Solana SPL token mint. Returns
+ * null (not an empty array) specifically when no RPC key is configured,
+ * so the UI can tell "not set up yet" apart from "token has no holders".
+ */
+export async function getTopHolders(mint: string): Promise<TokenHolder[] | null> {
+  if (!HAS_RPC_KEY) return null;
   const [supply, largest] = await Promise.all([
     rpcCall<{ value: { amount: string; decimals: number } }>("getTokenSupply", [mint]),
     rpcCall<{ value: { address: string; amount: string }[] }>("getTokenLargestAccounts", [mint]),

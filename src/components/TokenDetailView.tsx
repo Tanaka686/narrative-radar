@@ -223,10 +223,15 @@ export function TokenDetailView({ data }: { data: TokenDetailData }) {
           )}
         </div>
         <p className="mb-3 text-[11px] text-[var(--muted)]">
-          Raw on-chain balances via Solana&apos;s public RPC (max 20 accounts) — not wallet-labeled, so this is
-          not &quot;smart money&quot; tracking. That would need a paid indexer (Helius / Birdeye / Nansen).
+          Raw on-chain balances (max 20 accounts) — not wallet-labeled, so this is not &quot;smart money&quot;
+          tracking. That would need a paid indexer (Helius / Birdeye / Nansen).
         </p>
-        {data.holders && data.holders.length > 0 ? (
+        {data.holders === null ? (
+          <p className="text-sm text-[var(--muted)]">
+            Holder lookups need a Solana RPC API key (every keyless public RPC now blocks this call) — not
+            configured yet for this project.
+          </p>
+        ) : data.holders && data.holders.length > 0 ? (
           <div className="overflow-hidden rounded-lg border border-[var(--border)]">
             <table className="w-full text-sm">
               <thead>

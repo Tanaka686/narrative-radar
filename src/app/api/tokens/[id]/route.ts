@@ -35,7 +35,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
           liquidity: Number(top.attributes.reserve_in_usd ?? 0),
           buys24h: tx?.buys ?? 0,
           sells24h: tx?.sells ?? 0,
-          poolUrl: `https://www.geckoterminal.com/solana/pools/${top.address}`,
+          poolUrl: `https://www.geckoterminal.com/solana/pools/${top.attributes.address}`,
         };
       }
     } catch {
