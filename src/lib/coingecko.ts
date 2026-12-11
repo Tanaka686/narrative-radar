@@ -1,20 +1,28 @@
 /**
  * Typed CoinGecko API client.
- * Uses the Pro/Analyst API key tied to the Tanaka_L2 CoinGecko account
- * (COINGECKO_API_KEY env var). Falls back to the public API base if no
- * key is set, so local dev without a key still works for light testing
- * (subject to public rate limits).
+ *
+ * Supports both key types CoinGecko issues:
+ * - Demo (free tier): api.coingecko.com + "x-cg-demo-api-key" header
+ * - Pro/Analyst (paid / hackathon tier): pro-api.coingecko.com + "x-cg-pro-api-key" header
+ *
+ * Set COINGECKO_API_KEY_TYPE to "pro" once the Tanaka_L2 account has a
+ * Pro/Analyst key; defaults to "demo" since that's what's in use today.
  */
 
 const PRO_BASE = "https://pro-api.coingecko.com/api/v3";
-const PUBLIC_BASE = "https://api.coingecko.com/api/v3";
+const DEMO_BASE = "https://api.coingecko.com/api/v3";
 
 function apiKey() {
   return process.env.COINGECKO_API_KEY || "";
 }
 
+function isPro() {
+  return (process.env.COINGECKO_API_KEY_TYPE || "demo").toLowerCase() === "pro";
+}
+
 function baseUrl() {
-  return apiKey() ? PRO_BASE : PUBLIC_BASE;
+  if (!apiKey()) return DEMO_BASE;
+  return isPro() ? PRO_BASE : DEMO_BASE;
 }
 
 async function cgFetch<T>(path: string, params: Record<string, string | number | undefined> = {}): Promise<T> {
@@ -23,7 +31,7 @@ async function cgFetch<T>(path: string, params: Record<string, string | number |
     if (v !== undefined) url.searchParams.set(k, String(v));
   }
   const headers: Record<string, string> = { accept: "application/json" };
-  if (apiKey()) headers["x-cg-pro-api-key"] = apiKey();
+  if (apiKey()) headers[isPro() ? "x-cg-pro-api-key" : "x-cg-demo-api-key"] = apiKey();
 
   const res = await fetch(url.toString(), { headers, next: { revalidate: 0 } });
   if (!res.ok) {
