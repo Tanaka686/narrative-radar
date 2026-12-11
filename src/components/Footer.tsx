@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 
 export function Footer() {
@@ -9,10 +10,13 @@ export function Footer() {
       <div className="mx-auto flex max-w-6xl flex-col items-center gap-3 px-5 py-8 text-center sm:flex-row sm:justify-between sm:text-left">
         <div className="flex items-center gap-2 text-xs text-[var(--muted)]">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5">
-            <svg width="14" height="14" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-              <circle cx="16" cy="16" r="16" fill="#8DC63F" />
-              <circle cx="20.5" cy="12.5" r="2" fill="#0B1226" />
-            </svg>
+            <Image
+              src="/coingecko-icon.png"
+              alt="CoinGecko"
+              width={14}
+              height={14}
+              className="rounded-full"
+            />
             <a
               href="https://www.coingecko.com/en/api"
               target="_blank"
