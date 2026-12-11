@@ -16,6 +16,11 @@ export interface CuratedTokenRow {
   volume24h: number | null;
 }
 
+// Same reasoning as /api/narratives: this makes a live CoinGecko call on
+// every request and is hit by every Token Explorer visitor, so it needs
+// an edge cache to avoid public traffic burning CoinGecko quota 1:1.
+export const revalidate = 120;
+
 /**
  * Backs the Token Explorer's default sortable/filterable table — the
  * curated Solana universe this project actually classifies into
@@ -62,5 +67,12 @@ export async function GET() {
     };
   });
 
-  return NextResponse.json({ tokens: rows });
+  return NextResponse.json(
+    { tokens: rows },
+    {
+      headers: {
+        "Cache-Control": "public, s-maxage=120, stale-while-revalidate=600",
+      },
+    }
+  );
 }
