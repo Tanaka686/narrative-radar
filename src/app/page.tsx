@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { ScoreCard } from "@/components/ScoreCard";
+import { NarrativeTrendChart } from "@/components/NarrativeTrendChart";
 
 interface TopToken {
   coingeckoId: string;
@@ -22,6 +23,7 @@ interface LeaderboardRow {
   } | null;
   latestFlag: { detail: string } | null;
   topTokens?: TopToken[];
+  history?: { score: number; created_at: string }[];
 }
 
 export default function LeaderboardPage() {
@@ -70,6 +72,12 @@ export default function LeaderboardPage() {
         <p className="text-sm text-[var(--muted)]">
           No data yet — run the ingestion job (`/api/cron/ingest`) once CoinGecko + Supabase are configured.
         </p>
+      )}
+
+      {rows && rows.length > 0 && (
+        <NarrativeTrendChart
+          series={rows.map((r) => ({ slug: r.slug, label: r.label, history: r.history ?? [] }))}
+        />
       )}
 
       <div className="grid gap-5 sm:grid-cols-2">

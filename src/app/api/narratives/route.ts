@@ -28,6 +28,16 @@ export async function GET() {
         .limit(1)
         .maybeSingle();
 
+      // Score trend: recent history for the summary line chart. Ordered
+      // oldest-first so the frontend can plot it left-to-right as-is.
+      const { data: historyRows } = await supabase
+        .from("scores")
+        .select("score, created_at")
+        .eq("narrative_id", n.id)
+        .order("created_at", { ascending: false })
+        .limit(60);
+      const history = (historyRows ?? []).slice().reverse();
+
       // Top 3 "tokens to watch" — biggest 24h movers in this narrative's
       // curated list, shown inline on the leaderboard card so you don't
       // have to click through to see what's driving the score.
@@ -53,7 +63,7 @@ export async function GET() {
         }
       }
 
-      return { ...n, latestScore, latestFlag, topTokens };
+      return { ...n, latestScore, latestFlag, topTokens, history };
     })
   );
 
