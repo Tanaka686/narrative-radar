@@ -75,7 +75,7 @@ export default function ExplorePage() {
             {r.market && (
               <div className="text-right">
                 <div className="text-sm font-medium tabular-nums text-neutral-100">
-                  ${r.market.current_price?.toLocaleString(undefined, { maximumFractionDigits: 6 })}
+                  ${r.market.current_price?.toLocaleString("en-US", { maximumFractionDigits: 6 })}
                 </div>
                 <div
                   className={`text-xs tabular-nums ${
